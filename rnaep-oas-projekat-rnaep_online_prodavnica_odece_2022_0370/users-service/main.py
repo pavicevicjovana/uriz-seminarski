@@ -1,5 +1,4 @@
 from fastapi import FastAPI
-from prometheus_fastapi_instrumentator import Instrumentator
 from database import get_db, engine, Base
 from models import Rola
 from auth.controller import router as auth_router
@@ -8,7 +7,6 @@ from users.controller import router as users_router
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Users Service")
-Instrumentator().instrument(app).expose(app)
 
 # Internal service: no browser access allowed; all traffic must come through the API Gateway.
 # CORSMiddleware is intentionally omitted.

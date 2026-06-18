@@ -18,8 +18,9 @@ export default function Register() {
         prezime: formData.prezime,
       });
       navigate('/login');
-    } catch {
-      alert('Greška pri registraciji. Možda email već postoji.');
+    } catch (err) {
+      const msg = err?.response?.data?.detail ?? 'Greška pri registraciji. Pokušajte ponovo.';
+      alert(msg);
     } finally {
       setLoading(false);
     }

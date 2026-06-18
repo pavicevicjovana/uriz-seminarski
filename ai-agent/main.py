@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from analyzer import generate_recommendation
-from data_client import extract_budget, fetch_all_products, filter_and_rank
+from data_client import detect_context, extract_budget, fetch_all_products, filter_and_rank
 
 
 def main() -> None:
@@ -43,6 +43,9 @@ def main() -> None:
 
     print(f"Pronadjeno {len(all_products)} proizvoda u katalogu.")
 
+    ctx = detect_context(user_query)
+    print(f"Detektovano — pol: {ctx['gender']}, sezona: {ctx['season']}, prilika: {ctx['occasion']}")
+
     filtered = filter_and_rank(all_products, user_query, max_budget=budget)
     print(f"Nakon filtriranja: {len(filtered)} relevantnih proizvoda.")
 
@@ -61,6 +64,7 @@ def main() -> None:
             provider=args.provider,
             model=args.model,
             base_url=args.base_url,
+            detected_context=ctx,
         )
     except RuntimeError as e:
         print(f"\nGRESKA sa LLM modelom: {e}")

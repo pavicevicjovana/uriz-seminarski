@@ -9,4 +9,3 @@ httpx
 pydantic[email]
 bcrypt==4.0.1
 aiokafka==0.10.0
-prometheus-fastapi-instrumentator>=6.1.0
