@@ -40,7 +40,7 @@ const productImageMap = [
   { keywords: ['suknja'], url: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?w=600&q=80' },
   { keywords: ['majica', 't-shirt', 'tshirt'], url: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80' },
   { keywords: ['polo'], url: 'https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=600&q=80' },
-  { keywords: ['košulja', 'kosulja'], url: 'https://images.unsplash.com/photo-1596755389378-c31d21fd1273?w=600&q=80' },
+  { keywords: ['košulja', 'kosulja'], url: 'https://images.unsplash.com/photo-1589310243389-96a5483213a8?w=600&q=80' },
   { keywords: ['duks', 'hoodie', 'dukserica'], url: 'https://images.unsplash.com/photo-1556821840-3a63f15732ce?w=600&q=80' },
   { keywords: ['džemper', 'dzemper', 'džemper'], url: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80' },
   { keywords: ['zimska jakna', 'zimska'], url: 'https://images.unsplash.com/photo-1544923246-77307dd654cb?w=600&q=80' },
@@ -63,12 +63,26 @@ const productImageMap = [
   { keywords: ['rukavice'], url: 'https://images.unsplash.com/photo-1545594861-3bef43ff2fc8?w=600&q=80' },
   { keywords: ['nakit', 'ogrlica', 'narukvica', 'prsten'], url: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80' },
   { keywords: ['sunčane naočare', 'naocare', 'naočare'], url: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=600&q=80' },
+  { keywords: ['espadrile', 'espadrila'], url: 'https://images.unsplash.com/photo-1562183241-840b8af0721e?w=600&q=80' },
+  { keywords: ['bikini', 'kupaći', 'kupaci', 'jednodijelni'], url: 'https://images.unsplash.com/photo-1559297434-fae8a1916a79?w=600&q=80' },
+  { keywords: ['tunika'], url: 'https://images.unsplash.com/photo-1485968579580-b6d095142e6e?w=600&q=80' },
+  { keywords: ['papuče', 'papuce', 'papuca'], url: 'https://images.unsplash.com/photo-1616401776534-c90921ef1e25?w=600&q=80' },
+  { keywords: ['čarape', 'carape'], url: 'https://images.unsplash.com/photo-1582643381669-79c4dee184e2?w=600&q=80' },
+  { keywords: ['termalni', 'termal'], url: 'https://images.unsplash.com/photo-1519744346361-7a029b427a59?w=600&q=80' },
+  { keywords: ['ski'], url: 'https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=600&q=80' },
+  { keywords: ['flis'], url: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600&q=80' },
+  { keywords: ['puffer'], url: 'https://images.unsplash.com/photo-1544923246-77307dd654cb?w=600&q=80' },
+  { keywords: ['rolka'], url: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=600&q=80' },
+  { keywords: ['lanene', 'lanen'], url: 'https://images.unsplash.com/photo-1594938298603-c8148c4f8b0e?w=600&q=80' },
+  { keywords: ['sundress'], url: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&q=80' },
 ];
 
 const categoryFallback = {
   odeca: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&q=80',
   obuca: 'https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=600&q=80',
   dodaci: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80',
+  'kupaći': 'https://images.unsplash.com/photo-1559297434-fae8a1916a79?w=600&q=80',
+  sport: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80',
 };
 
 function getProductImage(name, category) {

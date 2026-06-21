@@ -65,6 +65,7 @@ def main() -> None:
             model=args.model,
             base_url=args.base_url,
             detected_context=ctx,
+            max_budget=budget,
         )
     except RuntimeError as e:
         print(f"\nGRESKA sa LLM modelom: {e}")

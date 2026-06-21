@@ -24,6 +24,37 @@ class Product:
     collection: str
     sizes: list[str]
     colors: list[str]
+    role: str = "ostalo"
+
+
+# Normalizovane kljucne rijeci za klasifikaciju role odjece
+_ROLE_CEO     = ["haljina", "sundress", "jumpsuit", "kombinezon"]
+_ROLE_KUPACI  = ["bikini", "kupaci", "jednodijelni"]
+_ROLE_GORNJI  = [
+    "majica", "bluza", "kosulja", "polo", "duks", "dzemper",
+    "tunika", "rolka", "jakna", "kaput", "flis", "termalni", "vetrovka",
+]
+_ROLE_DONJI   = ["pantalone", "farmerke", "sorts", "bermude", "suknja"]
+
+
+def _classify_role(product: "Product") -> str:
+    """Odredjuje ulogu komada odjece u outfitu."""
+    cat      = _norm(product.category)
+    name_desc = _norm(product.name + " " + product.description)
+
+    if cat == "obuca":
+        return "obuca"
+    if cat == "dodaci":
+        return "dodatak"
+    if any(kw in name_desc for kw in _ROLE_CEO):
+        return "ceo_outfit"
+    if any(kw in name_desc for kw in _ROLE_KUPACI) or cat in ("kupaci", "kupacki"):
+        return "kupaci"
+    if any(kw in name_desc for kw in _ROLE_GORNJI):
+        return "gornji"
+    if any(kw in name_desc for kw in _ROLE_DONJI):
+        return "donji"
+    return "ostalo"
 
 
 def get_mongo_client() -> MongoClient:
@@ -50,7 +81,7 @@ def fetch_all_products() -> list[Product]:
         for p in raw_products:
             sizes = list({v["size"] for v in p.get("variants", [])})
             colors = list({v["color"] for v in p.get("variants", [])})
-            products.append(Product(
+            product = Product(
                 name=p.get("name", ""),
                 description=p.get("description", ""),
                 price=p.get("price", 0),
@@ -58,7 +89,9 @@ def fetch_all_products() -> list[Product]:
                 collection=p.get("collection", ""),
                 sizes=sorted(sizes),
                 colors=sorted(colors),
-            ))
+            )
+            product.role = _classify_role(product)
+            products.append(product)
         return products
     finally:
         client.close()
@@ -71,7 +104,8 @@ MASCULINE_QUERY_KEYWORDS = [
     "otac", "tata", "djed", "deda", "sin", "suprug", "muz", "mladjic",
 ]
 FEMININE_QUERY_KEYWORDS = [
-    "devojka", "djevojka", "devojku", "djevojku", "zena", "zenski", "zensko",
+    "devojka", "djevojka", "devojku", "djevojku",
+    "zena", "zenu", "zeni", "zenama", "zenski", "zensko",
     "mama", "majka", "sestra", "baka", "supruga", "cura", "dama", "gospodja",
     "devojcica", "djevojcica",
 ]
@@ -79,7 +113,7 @@ FEMININE_QUERY_KEYWORDS = [
 # Kljucne rijeci u nazivu/opisu koji jasno ukazuju na zenski komad
 FEMININE_PRODUCT_KEYWORDS = ["haljina", "suknja", "baletanke", "baletanka"]
 # Kljucne rijeci u nazivu/opisu koji jasno ukazuju na muski komad
-MASCULINE_PRODUCT_KEYWORDS = ["muski", "muska", "za muskarce"]
+MASCULINE_PRODUCT_KEYWORDS = ["muski", "muska", "muske", "musko", "za muskarce"]
 
 
 def _detect_gender(query_norm: str) -> str | None:
@@ -150,11 +184,12 @@ def _is_wrong_season(product: Product, season: str) -> bool:
 # --- Detekcija prilike ---
 
 OCCASION_KEYWORDS = {
-    "svadba":   ["svadba", "vjencanje", "vencanje", "svadbi", "vjencanju", "vencanju", "svadben"],
-    "trening":  ["trening", "sport", "teretana", "fitnes", "gym", "trcanje"],
-    "plaza":    ["plaza", "plaze", "more", "kupaski", "beach", "ljetovanje"],
-    "posao":    ["posao", "kancelarija", "poslovni", "business", "sastanak", "prezentacija", "ured"],
-    "izlazak":  ["izlazak", "izlazim", "klub", "veceras", "nocni", "restoran"],
+    "svadba":    ["svadba", "vjencanje", "vencanje", "svadbi", "vjencanju", "vencanju", "svadben"],
+    "trening":   ["trening", "sport", "teretana", "fitnes", "gym", "trcanje"],
+    "plaza":     ["plaza", "plaze", "more", "kupaski", "beach", "ljetovanje"],
+    "posao":     ["posao", "kancelarija", "poslovni", "business", "sastanak", "prezentacija", "ured"],
+    "izlazak":   ["izlazak", "izlazim", "klub", "veceras", "nocni", "restoran"],
+    "elegantno": ["elegantni", "elegantan", "elegantna", "elegantno", "elegantne", "elegantan"],
 }
 
 # Kljucne rijeci u proizvodu koje ga cine neprikladnim za odredjenu priliku
@@ -162,12 +197,17 @@ OCCASION_EXCLUSION_KEYWORDS: dict[str, list[str]] = {
     "svadba": [
         "sorc", "sorts", "trenerka", "sportsk", "papuce", "kupaski",
         "kapa", "rukavice", "duks", "dzemper", "farmerke", "jeans",
-        "jakna", "vetrovka",  # jakne nisu elegantne za svadbu
+        "jakna", "vetrovka",
     ],
     "trening": ["haljina", "elegantne cipele", "kozna jakna", "sako"],
     "plaza":   ["zimska", "cizme", "elegantne cipele", "vuneni", "kaput"],
     "posao":   ["sorc", "sorts", "papuce", "trenerka", "kupaski", "kapa"],
     "izlazak": ["papuce", "trenerka", "kupaski", "sportsk", "sorts"],
+    "elegantno": [
+        "sorc", "sorts", "bermude", "trenerka", "sportsk", "papuce", "kupaski",
+        "duks", "farmerke", "jeans", "vetrovka", "kapa", "rukavice",
+        "patike", "espadrile", "sandale", "plazni", "plaza",
+    ],
 }
 
 
@@ -248,7 +288,7 @@ def filter_and_rank(
         "Leto":    ["leto", "ljeto", "letnji", "letnja", "plaza", "sun"],
         "Jesen":   ["jesen", "jesenji", "kisno", "kisa"],
         "Sport":   ["sport", "trening", "teretana", "aktivan", "fitnes"],
-        "Premium": ["elegantno", "svecano", "posebna", "luksuz", "premium"],
+        "Premium": ["elegantno", "elegantni", "elegantna", "elegantan", "svecano", "posebna", "luksuz", "premium"],
         "Osnovna": ["svakodnevno", "casual", "osnovno", "obicno"],
         "Odeca":   ["majica", "haljina", "pantalone", "duks", "dzemper", "trenerka", "sorts"],
         "Obuca":   ["cipele", "patike", "cizme", "sandale", "baletanke"],
@@ -271,6 +311,76 @@ def filter_and_rank(
     return sorted(products, key=score, reverse=True)
 
 
+# --- Outfit assembly ---
+
+def assemble_outfit(
+    products: list[Product],
+    max_budget: int | None = None,
+) -> list[Product]:
+    """
+    Sastavlja kompletan outfit po pravilima:
+      - ceo_outfit (haljina) → ne dodaje gornji ni donji
+      - inace: 1 gornji + 1 donji
+      - uvijek 1 obuca
+      - do 2 dodatka
+      - ukupan zbir cijena <= max_budget (ako je zadan)
+    Vraca listu odabranih Product objekata.
+    """
+    by_role: dict[str, list[Product]] = {
+        r: [] for r in ("ceo_outfit", "gornji", "donji", "kupaci", "obuca", "dodatak")
+    }
+    for p in products:
+        if p.role in by_role:
+            by_role[p.role].append(p)
+
+    outfit: list[Product] = []
+    spent = 0
+
+    def fits(p: Product) -> bool:
+        return max_budget is None or (spent + p.price) <= max_budget
+
+    def take(p: Product) -> None:
+        nonlocal spent
+        outfit.append(p)
+        spent += p.price
+
+    # --- Gornji / ceo_outfit ---
+    chose_ceo = False
+    for p in by_role["ceo_outfit"]:
+        if fits(p):
+            take(p)
+            chose_ceo = True
+            break
+
+    if not chose_ceo:
+        for p in by_role["gornji"]:
+            if fits(p):
+                take(p)
+                break
+        # Donji samo ako nije izabran ceo_outfit
+        for p in by_role["donji"]:
+            if fits(p):
+                take(p)
+                break
+
+    # --- Obuca ---
+    for p in by_role["obuca"]:
+        if fits(p):
+            take(p)
+            break
+
+    # --- Dodaci (max 2) ---
+    extras = 0
+    for p in by_role["dodatak"]:
+        if extras >= 2:
+            break
+        if fits(p):
+            take(p)
+            extras += 1
+
+    return outfit
+
+
 # --- Pomocne funkcije ---
 
 def extract_budget(user_query: str) -> int | None:
@@ -286,15 +396,28 @@ def extract_budget(user_query: str) -> int | None:
     return None
 
 
+_ROLE_LABELS: dict[str, str] = {
+    "gornji":    "GORNJI DEO (majica/bluza/džemper/jakna)",
+    "donji":     "DONJI DEO (pantalone/šorts/suknja)",
+    "ceo_outfit": "CEO OUTFIT — haljina/kombinezon (zamjenjuje gornji I donji, ne kombinuj sa drugim gornjim/donjim!)",
+    "kupaci":    "KUPAĆI KOMPLET — gornji I donji u jednom (ne svrstavaj kao samo gornji ili samo donji)",
+    "obuca":     "OBUĆA",
+    "dodatak":   "DODATAK (opciono)",
+    "ostalo":    "OSTALO",
+}
+
+
 def format_products_for_prompt(products: list[Product]) -> str:
     if not products:
         return "Nema dostupnih proizvoda koji odgovaraju kriterijumima."
     lines = []
-    for i, p in enumerate(products[:10], 1):
-        sizes = ", ".join(p.sizes) if p.sizes else "nije navedeno"
+    for i, p in enumerate(products[:15], 1):
+        sizes  = ", ".join(p.sizes)  if p.sizes  else "nije navedeno"
         colors = ", ".join(p.colors) if p.colors else "nije navedeno"
+        role_label = _ROLE_LABELS.get(p.role, p.role.upper())
         lines.append(
-            f"{i}. {p.name} | Cena: {p.price} RSD | "
+            f"{i}. [{role_label}]\n"
+            f"   Naziv: {p.name} | Cena: {p.price} RSD | "
             f"Kategorija: {p.category} | Kolekcija: {p.collection}\n"
             f"   Opis: {p.description}\n"
             f"   Velicine: {sizes} | Boje: {colors}"

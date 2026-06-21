@@ -4,7 +4,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.output_parsers import StrOutputParser
 
-from data_client import Product, format_products_for_prompt
+from data_client import Product, assemble_outfit, format_products_for_prompt
 
 
 VELURA_SYSTEM_PROMPT = """\
@@ -382,6 +382,7 @@ def _build_user_message(
     user_query: str,
     products: list[Product],
     detected_context: dict | None = None,
+    max_budget: int | None = None,
     user_profile: str | None = None,
     session_context: str | None = None,
     order_data: str | None = None,
@@ -390,24 +391,38 @@ def _build_user_message(
     size_chart: str | None = None,
 ) -> str:
     ctx = detected_context or {}
-    gender  = ctx.get("gender", "nije navedeno")
-    season  = ctx.get("season", "nije navedeno")
+    gender   = ctx.get("gender", "nije navedeno")
+    season   = ctx.get("season", "nije navedeno")
     occasion = ctx.get("occasion", "nije navedeno")
+
+    budget_line = (
+        f"  STROGI BUDZET : {max_budget} RSD — ZBIR CIJENA SVIH IZABRANIH PROIZVODA MORA BITI ≤ {max_budget} RSD. "
+        f"Ako ne mozes sastaviti kompletan outfit u tom budzetu, iskreno to reci i ponudi najblize sto je moguce."
+        if max_budget else "  Budzet        : nije naveden"
+    )
+
+    total_price = sum(p.price for p in products)
+    price_line  = f"Ukupna cena outfita: {total_price} RSD"
+    if max_budget:
+        price_line += f" (budzet: {max_budget} RSD)"
 
     parts = [
         f"Zahtjev korisnika: {user_query}",
         "",
-        f"DETEKTOVANI KONTEKST (ne ponavljaj ovo u odgovoru):",
+        "DETEKTOVANI KONTEKST (ne ponavljaj ovo u odgovoru):",
         f"  Pol korisnika : {gender}",
         f"  Sezona        : {season}",
         f"  Prilika       : {occasion}",
+        budget_line,
         "",
-        "UPUTSTVO ZA ODGOVOR:",
-        "Pocni odmah sa outfitom — bez uvoda, bez ponavljanja konteksta, bez nabrajanja sta ne odgovara.",
-        "Koristi ISKLJUCIVO proizvode iz liste ispod.",
-        "Struktura: 1 gornji deo + 1 donji deo (ili haljina umjesto oba) + 1 obuca + opciono 1 dodatak.",
+        "ZADATAK — OUTFIT JE VEC SASTAVLJEN. Ne birај druge proizvode, ne dodavaj ni ne sklanjaj komade.",
+        "Tvoj zadatak je iskljucivo:",
+        "1. Navedi svaki komad s nazivom, ulogom i cijenom (onako kako su navedeni ispod).",
+        "2. Objasni u 2-3 recenice zasto ova kombinacija funkcionise (stil, boje, sezona, prilika).",
+        "3. Daj jedan konkretan stilski savjet.",
+        f"4. Navedi ukupnu cijenu: {price_line}",
         "",
-        "=== DOSTUPNI PROIZVODI ===",
+        "=== ODABRANI KOMADI OUTFITA ===",
         format_products_for_prompt(products),
         "",
     ]
@@ -474,6 +489,7 @@ def generate_recommendation(
     model: str | None = None,
     base_url: str | None = None,
     detected_context: dict | None = None,
+    max_budget: int | None = None,
     user_profile: str | None = None,
     session_context: str | None = None,
     order_data: str | None = None,
@@ -489,14 +505,24 @@ def generate_recommendation(
             "Pokusajte sa drugacijim opisom ili povecajte budzet."
         )
 
+    # Python sastavlja outfit po pravilima (ceo_outfit, budget, role) — LLM samo opisuje
+    assembled = assemble_outfit(products, max_budget=max_budget)
+    if not assembled:
+        return (
+            "## Velura Preporuke\n\n"
+            "Nije moguce sastaviti kompletan outfit u zadanom budzetu od "
+            f"{max_budget} RSD. Pokusajte sa vecim budzetom ili drugacijim opisom."
+        )
+
     llm = build_llm(provider=provider, model=model, base_url=base_url)
 
     messages = [
         SystemMessage(content=VELURA_SYSTEM_PROMPT),
         HumanMessage(content=_build_user_message(
             user_query=user_query,
-            products=products,
+            products=assembled,
             detected_context=detected_context,
+            max_budget=max_budget,
             user_profile=user_profile,
             session_context=session_context,
             order_data=order_data,
